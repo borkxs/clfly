@@ -559,7 +559,9 @@ function filled(v: unknown): boolean {
 /** A row subtitle from a description: its first clause, without a "clfly tree that" lead-in or end punctuation. */
 export function firstLine(text?: string): string | undefined {
   if (!text) return undefined;
-  const clause = (text.split(/(?<=[.:;])\s/)[0] ?? "").replace(/[.:;]$/, "");
+  // No lookbehind here: Safari before 16.4 fails to parse it, which kills the whole page bundle.
+  const end = /[.:;]\s/.exec(text);
+  const clause = end ? text.slice(0, end.index) : text.replace(/[.:;]$/, "");
   return clause.replace(/^clfly tree (that )?/i, "") || undefined;
 }
 
