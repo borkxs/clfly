@@ -91,6 +91,32 @@ keyboard up. It turns on (class `phone` on `<html>`) for a touch device
 Not covered by an automated test; the soft keyboard cannot be emulated, so check on a device after
 changing the layout: focus the line, and the key bar should sit on the keyboard's top edge.
 
+## Native faces (`/line.js`)
+
+A native app (the Superbar iPhone app) draws the line itself but must not re-implement parsing or
+completion. `pnpm build` also writes `public/line.js` from `src/native.ts`: the same line, model,
+rows and ask logic the page uses, as an IIFE that sets the global `ClflyLine`. The engine serves
+it at `GET /line.js`; the app evaluates it in JavaScriptCore, so completion runs on the phone with
+no round trip per keystroke, and a merged engine change reaches the app on its next fetch.
+
+It has no fetch, timers or DOM: the host does the I/O and the pacing. Every function is reachable
+as `ClflyLine.call(name, argsJson)` → a JSON string (`{"error": …}` on failure, never a throw).
+
+| Call | Does |
+|---|---|
+| `setTrees(trees)` | the manifest's trees (`GET /api/manifest` → `.trees`) |
+| `view(line, ctx?)` | candidates (each with `rest`, its ghost remainder), section title, `hint`, `runnable`; `needs[]` lists to fetch; `search` (a live search's argv and pacing policy) and `hits` once put |
+| `put(key, execResult \| null)` | the result of `POST /api/exec` for a need; `null` when the request failed |
+| `putHits(key, query, execResult \| null)` | the live search's result, keyed by `search.key` |
+| `enter(line, i, ctx?)` / `take(line, i, ctx?)` | ↵ / ⇥ on candidate `i`: `{run}` (POST it to `/api/run`) or `{line}` |
+| `submit(line)` | run as typed (the run key, a recent line, a row action's line): `{run}` or `{error, hint}` |
+| `result(run)` | a `GET /api/runs/:id` body as `ask` (questions, choices with rows), `rows` (each row's `actions[].line`), `value` or `text`; `url` when a remote run named one |
+| `answer(argv, answers)` | the argv that reruns a stopped run with `--answer key=value` pairs |
+
+`ctx` is `{ recent?: string[], picks?: Record<string, string> }` for quick mode. `test/native.test.mjs`
+runs the bundle in a bare `vm` context, as JavaScriptCore would, through the phone's main path:
+`pm search` hits → `pm add … --watch` → `plex scan`.
+
 ## Engine (`server.mjs`)
 
 | Route | Does |
@@ -100,6 +126,7 @@ changing the layout: focus the line, and the key bar should sit on the keyboard'
 | `POST /api/run {tree, argv, line, confirmed?}` | starts a run; destructive commands need `confirmed: true` |
 | `GET /api/history` | every logged line with count and last time, newest first |
 | `GET /api/runs`, `GET /api/runs/:id` | recent runs (summary), one run with its output |
+| `GET /line.js` | the line engine for native faces (above) |
 
 Each finished run appends a line to `~/.local/state/clfly/pocket-runs.jsonl`.
 The tree and its route are checked against the manifest; a bin path never comes from the client.

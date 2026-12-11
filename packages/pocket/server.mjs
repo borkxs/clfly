@@ -190,6 +190,8 @@ const STATIC = {
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/app.js.map": ["app.js.map", "application/json"],
+  // The line engine for native faces (src/native.ts): evaluated in JavaScriptCore by the Superbar app.
+  "/line.js": ["line.js", "text/javascript; charset=utf-8"],
   "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
 };
 
