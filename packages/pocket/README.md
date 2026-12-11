@@ -100,6 +100,7 @@ changing the layout: focus the line, and the key bar should sit on the keyboard'
 | `POST /api/run {tree, argv, line, confirmed?}` | starts a run; destructive commands need `confirmed: true` |
 | `GET /api/history` | every logged line with count and last time, newest first |
 | `GET /api/runs`, `GET /api/runs/:id` | recent runs (summary), one run with its output |
+| `GET /line.js` | the line engine for native faces (above) |
 
 Each finished run appends a line to `~/.local/state/clfly/pocket-runs.jsonl`.
 The tree and its route are checked against the manifest; a bin path never comes from the client.
