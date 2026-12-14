@@ -10,3 +10,10 @@ export function runStatus(res) {
   }
   return "failed";
 }
+
+/** The run already going with this exact argv, if any. */
+export function runningTwin(list, treeName, argv) {
+  return list.find(
+    (r) => r.status === "running" && r.tree === treeName && r.argv.length === argv.length && r.argv.every((w, i) => w === argv[i]),
+  );
+}

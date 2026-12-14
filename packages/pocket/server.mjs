@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { manifestCache } from "./manifest.mjs";
-import { runStatus } from "./run-status.mjs";
+import { runStatus, runningTwin } from "./run-status.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.POCKET_PORT || 4180);
@@ -132,6 +132,10 @@ function summary(run) {
 }
 
 async function startRun({ tree, argv, line, remote = false }) {
+  // The same command while it is still running is a double submit, not a second request: hand back
+  // the run that is going. (Two `pm` downloads of one file wrote the same partial file at once.)
+  const twin = runningTwin(runs, tree.name, argv);
+  if (twin) return twin;
   const run = {
     id: randomUUID().slice(0, 8),
     tree: tree.name,

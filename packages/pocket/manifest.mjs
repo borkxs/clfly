@@ -18,17 +18,26 @@ export function manifestFailure(bin, res) {
  */
 export function manifestCache(exec, { bin = "clfly", ttlMs = 15_000, now = Date.now } = {}) {
   let state = { trees: [], at: 0, error: undefined, stale: undefined };
-  return async function load(force = false) {
-    if (!force && state.at && now() - state.at < ttlMs) return state;
-    const res = await exec();
-    if (res.code === 0 && Array.isArray(res.json?.trees)) {
-      state = { trees: res.json.trees, at: now(), error: undefined, stale: undefined };
-    } else {
-      const why = manifestFailure(bin, res);
-      state = state.trees.length
-        ? { ...state, at: now(), error: undefined, stale: why }
-        : { trees: [], at: now(), error: why, stale: undefined };
-    }
-    return state;
+  let loading;
+  return function load(force = false) {
+    if (!force && state.at && now() - state.at < ttlMs) return Promise.resolve(state);
+    // Callers that arrive during a load share it: one `clfly manifest`, not one each.
+    loading ??= (async () => {
+      try {
+        const res = await exec();
+        if (res.code === 0 && Array.isArray(res.json?.trees)) {
+          state = { trees: res.json.trees, at: now(), error: undefined, stale: undefined };
+        } else {
+          const why = manifestFailure(bin, res);
+          state = state.trees.length
+            ? { ...state, at: now(), error: undefined, stale: why }
+            : { trees: [], at: now(), error: why, stale: undefined };
+        }
+        return state;
+      } finally {
+        loading = undefined;
+      }
+    })();
+    return loading;
   };
 }

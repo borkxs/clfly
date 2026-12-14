@@ -109,6 +109,8 @@ let trees: Tree[] = [];
 let manifestError: string | undefined;
 // The last run that could not start (a bad tree, a refused argv); cleared when the line changes.
 let runError: string | undefined;
+// A start is on its way to the engine: further starts wait for it (see `start`).
+let starting = false;
 let line = "";
 let sel = 0;
 let state: LineState = analyze([], "");
@@ -371,18 +373,26 @@ async function run(s: LineState, confirmed = false) {
 
 /** Start `argv` in `tree` and watch it; `line` is what the runs list and the history show. */
 async function start(tree: Tree, route: Route | undefined, argv: string[], line: string, confirmed = false) {
+  // One start at a time. The engine can take a second or two to answer (it may reload the manifest
+  // first), and a second ↵ or click in that gap used to start the same command again: two downloads
+  // of one file. The open result goes at once, so the pick visibly took and cannot be picked twice.
+  if (starting) return;
+  starting = true;
   runError = undefined;
+  result = undefined;
+  render();
   try {
     const r = await api<Run>("/api/run", { tree: tree.name, argv, line, confirmed, remote });
     runs = [r, ...runs.filter((x) => x.id !== r.id)];
     watching = { id: r.id, tree, route, confirmed };
-    result = undefined;
     setLine("");
     if (handsOff(route)) panel?.postMessage("hide");
     poll();
   } catch (e) {
     runError = e instanceof Error ? e.message : String(e);
     render();
+  } finally {
+    starting = false;
   }
 }
 
