@@ -5,7 +5,8 @@
   "description": "clfly line editor in the browser: one line with completion, history and search, served by a small local engine that runs the trees",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.ts --bundle --format=esm --target=es2022 --sourcemap --outfile=public/app.js",
+    "build": "esbuild src/app.ts --bundle --format=esm --target=es2022 --sourcemap --outfile=public/app.js && pnpm build:line",
+    "build:line": "esbuild src/native.ts --bundle --format=iife --global-name=ClflyLine --target=es2020 --outfile=public/line.js",
     "watch": "esbuild src/app.ts --bundle --format=esm --target=es2022 --sourcemap --outfile=public/app.js --watch",
     "start": "pnpm build && node server.mjs",
     "serve": "node server.mjs",
