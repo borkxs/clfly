@@ -104,6 +104,10 @@ changing the layout: focus the line, and the key bar should sit on the keyboard'
 Each finished run appends a line to `~/.local/state/clfly/pocket-runs.jsonl`.
 The tree and its route are checked against the manifest; a bin path never comes from the client.
 
+Being bound to localhost does not keep other web pages out, so `guard.mjs` checks every request: the
+Host must be localhost, an IP address or in `POCKET_ALLOWED_HOSTS` (421), an Origin must be the
+page's own (403), and a POST must be `application/json` (415). From a script: `curl --json`.
+
 ## Design
 
 Hierarchy, as a comment at the top of `src/app.ts`: P1 is the line, P2 the rows and the one
