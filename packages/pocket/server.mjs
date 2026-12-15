@@ -9,12 +9,15 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { refusal } from "./guard.mjs";
 import { manifestCache } from "./manifest.mjs";
 import { runStatus, runningTwin } from "./run-status.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.POCKET_PORT || 4180);
 const HOST = process.env.POCKET_HOST || "127.0.0.1";
+/** Names besides localhost and IP addresses the engine answers to, comma separated (see guard.mjs). */
+const ALLOWED_HOSTS = [HOST, ...(process.env.POCKET_ALLOWED_HOSTS ?? "").split(",")].map((h) => h.trim().toLowerCase()).filter(Boolean);
 const CLFLY = process.env.CLFLY_BIN || "clfly";
 // Short: the page asks again each time the panel opens, so a merged tree change shows up quickly.
 const MANIFEST_TTL = 15_000;
@@ -215,8 +218,10 @@ function badArgv(argv) {
 }
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   try {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    const no = refusal(req, { api: url.pathname.startsWith("/api/"), allowedHosts: ALLOWED_HOSTS });
+    if (no) return send(res, no.status, { error: no.error });
     if (req.method === "GET" && STATIC[url.pathname]) {
       const [file, type] = STATIC[url.pathname];
       try {
