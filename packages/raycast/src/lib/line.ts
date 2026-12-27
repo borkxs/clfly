@@ -506,7 +506,10 @@ function searchRow(state: LineState): Candidate | undefined {
   if (!tree || state.route || state.slot.kind === "tree") return undefined;
   const words = tokenize(state.line).slice(1);
   if (!words.length || childrenAt(tree, []).some((c) => c.segment === words[0])) return undefined;
-  const search = tree.routes.find((r) => r.path.length === 1 && isLiveSearch(r));
+  // The tree's own default command comes first: a second read-only `query` command that sorts
+  // earlier (`pm find`, a 17 s walk of the cloud library) once took the words from `pm search`.
+  const searches = tree.routes.filter((r) => r.path.length === 1 && isLiveSearch(r));
+  const search = searches.find((r) => r.path[0] === tree.defaultCommand) ?? searches[0];
   if (!search) return undefined;
   const query = words.join(" ");
   return {

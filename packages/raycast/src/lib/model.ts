@@ -18,6 +18,8 @@ export interface Tree {
   bin: string;
   root: string;
   description?: string;
+  /** The command a line of bare words runs (`pm dune` is `pm search dune`), as the tree declares it. */
+  defaultCommand?: string;
   routes: Route[];
   error?: string;
 }

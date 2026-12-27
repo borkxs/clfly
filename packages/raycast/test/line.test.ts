@@ -57,3 +57,23 @@ describe("line cases", () => {
     });
   }
 });
+
+describe("words that are not a command", () => {
+  const pm = trees.find((t) => t.name === "pm")!;
+  const search = pm.routes.find((r) => r.path.length === 1 && r.path[0] === "search")!;
+  // A second read-only command with a `query` positional, listed before `search` as `pm find` is.
+  const find = { ...search, path: ["find"], meta: { ...search.meta, description: "Find a title in the cloud library" } };
+  const withFind = (extra: Partial<Tree>): Tree[] => [{ ...pm, ...extra, routes: [find, ...pm.routes] }];
+  const searchLine = (ts: Tree[]) => {
+    const state = analyze(ts, "pm jack frost");
+    return candidates(state, ts).find((r) => r.kind === "search")?.line;
+  };
+
+  it("go to the tree's default command, not the first query command", () => {
+    expect(searchLine(withFind({ defaultCommand: "search" }))).toBe("pm search jack frost");
+  });
+
+  it("go to the first query command when the tree names no default", () => {
+    expect(searchLine(withFind({}))).toBe("pm find jack frost");
+  });
+});
